@@ -1,81 +1,62 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { gsap } from 'gsap';
 
 export default function Navbar() {
   const { t, i18n } = useTranslation();
-  const [visible, setVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const navRef = useRef<HTMLElement>(null);
+  const zh = i18n.language.startsWith('zh');
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 50);
-      setVisible(y > 50);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    if (window.location.hash === '#contact') {
+      requestAnimationFrame(() => document.getElementById('contact')?.scrollIntoView());
+    }
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    if (!navRef.current) return;
-    gsap.to(navRef.current, {
-      y: visible ? 0 : -100,
-      duration: 0.4,
-      ease: 'power2.out',
-    });
-  }, [visible]);
-
   const toggleLang = () => {
-    const next = i18n.language === 'zh' ? 'en' : 'zh';
+    const next = zh ? 'en' : 'zh';
     i18n.changeLanguage(next);
     document.documentElement.lang = next;
   };
 
   const scrollToContact = () => {
-    const el = document.getElementById('contact');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    document.getElementById('contact')?.scrollIntoView({ behavior });
   };
-
-  const logoSrc = i18n.language === 'zh' ? '/logo-cn.png' : '/logo-en.png';
 
   return (
     <nav
-      ref={navRef}
-      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 ${
-        scrolled ? 'bg-white/90 backdrop-blur-sm' : 'bg-transparent'
-      }`}
-      style={{ transform: 'translateY(-100%)' }}
+      aria-label={zh ? '主导航' : 'Main navigation'}
+      className={'fixed inset-x-0 top-0 z-50 transition-colors duration-300 ' +
+        (scrolled ? 'bg-white/95 shadow-sm backdrop-blur-lg' : 'bg-white/65 backdrop-blur-sm')}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <button
-          onClick={toggleLang}
-          className="text-sm font-medium tracking-wide text-[#111111] transition-opacity hover:opacity-70"
-          aria-label="Toggle language"
-        >
-          {i18n.language === 'zh' ? t('lang.en') : t('lang.zh')}
-        </button>
-
-        <a href="/" className="flex items-center justify-center">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4">
+        <a href="/" className="flex min-w-0 items-center">
           <img
-            src={logoSrc}
+            src={zh ? '/logo-cn.png' : '/logo-en.png'}
             alt="Roy Rao AI"
-            className="h-10 object-contain transition-opacity duration-300"
-            style={{ willChange: 'transform' }}
+            className="h-8 max-w-[28vw] object-contain object-left sm:h-10"
             loading="eager"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = '/logo-en.png';
-            }}
+            onError={(e) => { e.currentTarget.src = '/logo-en.png'; }}
           />
         </a>
-
-        <button
-          onClick={scrollToContact}
-          className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-medium text-white transition-transform hover:scale-105 active:scale-95"
-        >
-          {t('nav.cta')}
-        </button>
+        <div className="flex shrink-0 items-center gap-3 text-xs font-medium sm:gap-7 sm:text-sm">
+          <a href={zh ? '/folio/' : '/folio/?lang=en'}
+             className="whitespace-nowrap text-[#1c47a5] transition-colors hover:text-[#2563eb]">
+            {zh ? '一对一辅导' : 'Tutoring'}
+          </a>
+          <button onClick={toggleLang} aria-label="Toggle language"
+                  className="tracking-wide text-[#111111] transition-opacity hover:opacity-70">
+            {zh ? t('lang.en') : t('lang.zh')}
+          </button>
+          <button onClick={scrollToContact}
+                  className="whitespace-nowrap rounded-full bg-[#2563EB] px-3 py-2 text-white transition-transform hover:scale-105 active:scale-95 sm:px-5">
+            {t('nav.cta')}
+          </button>
+        </div>
       </div>
     </nav>
   );
